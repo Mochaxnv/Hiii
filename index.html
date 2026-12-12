@@ -2,260 +2,335 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Rivals Perk Menu Prototype</title>
+  <title>MochaHub - Rivals Arena Prototype</title>
   <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
     body {
       margin: 0;
-      background: #0f1015;
-      color: #fff;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0d0f14;
+      color: #e2e8f0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       height: 100vh;
       overflow: hidden;
-      user-select: none;
+    }
+    #top-hint {
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #8b949e;
     }
     canvas {
-      background: #181a20;
-      border: 2px solid #2c303a;
-      border-radius: 8px;
+      background: #14171f;
+      border: 1px solid #262b36;
+      border-radius: 6px;
       cursor: crosshair;
     }
-    #top-bar {
-      margin-bottom: 10px;
-      font-size: 14px;
-      color: #aaa;
-    }
-    #perk-menu {
+
+    /* Hub Window Styling */
+    #hub-window {
       position: absolute;
-      top: 60px;
-      left: 60px;
-      width: 260px;
-      background: #16181d;
-      border: 1px solid #2e323b;
-      border-radius: 10px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-      padding-bottom: 14px;
-      z-index: 10;
+      top: 50px;
+      left: 50px;
+      width: 660px;
+      background: #13171e;
+      border: 1px solid #252b36;
+      border-radius: 6px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+      z-index: 20;
     }
-    #menu-header {
-      background: #1e2128;
-      padding: 12px 14px;
-      font-weight: bold;
-      font-size: 13px;
-      border-radius: 10px 10px 0 0;
-      cursor: move;
+    #hub-header {
       display: flex;
       justify-content: space-between;
-      color: #fff;
+      align-items: center;
+      padding: 12px 16px;
+      background: #11141a;
+      cursor: move;
     }
-    .menu-btn {
-      display: block;
-      width: 88%;
-      margin: 10px auto 0;
-      padding: 10px;
-      background: #282c34;
-      color: #e6e6e6;
+    #hub-title {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    #hub-title span { color: #3b82f6; }
+    #header-icons { color: #9ca3af; font-size: 14px; }
+
+    /* Navigation Tabs */
+    #tab-bar {
+      display: flex;
+      background: #11141a;
+      border-bottom: 1px solid #222733;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 0;
+      background: transparent;
       border: none;
-      border-radius: 6px;
-      font-size: 13px;
+      border-bottom: 2px solid transparent;
+      color: #8b949e;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.15s;
     }
-    .menu-btn:hover { background: #323741; }
-    .active-btn { background: #00aa64 !important; color: #fff; }
+    .tab-btn:hover { color: #fff; }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom: 2px solid #3b82f6;
+      background: #161b24;
+    }
+
+    /* Tab Content & Two-Column Grid */
+    .tab-content {
+      display: none;
+      padding: 14px;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 290px;
+    }
+    .tab-content.active { display: grid; }
+
+    .col { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Control Rows */
+    .ctrl-row {
+      background: #181d26;
+      padding: 9px 12px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .ctrl-col {
+      background: #181d26;
+      padding: 9px 12px;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .ctrl-col-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 18px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #0d0f14;
+      border: 1px solid #303642;
+      transition: .2s;
+      border-radius: 18px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #cbd5e1;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: #2563eb; border-color: #3b82f6; }
+    input:checked + .slider:before { transform: translateX(16px); background-color: #fff; }
+
+    /* Inputs & Dropdowns */
+    select, .val-box {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      outline: none;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
-  <div id="top-bar">
-    Move: <b>WASD</b> | Shoot: <b>Click / Space</b> | Hide/Show Menu: <b>M</b> | Score: <b id="score" style="color:#fff">0</b>
+  <div id="top-hint">
+    Move: <b>WASD</b> | Shoot: <b>Click / Space</b> | Toggle Hub UI: <b>M</b> | Score: <b id="score" style="color:#fff">0</b>
   </div>
 
-  <div id="perk-menu">
-    <div id="menu-header">
-      <span>RIVALS PERK MENU</span>
-      <span style="color:#777">[Drag]</span>
+  <!-- Tabbed Hub Menu -->
+  <div id="hub-window">
+    <div id="hub-header">
+      <div id="hub-title"><span>Mocha</span>Hub</div>
+      <div id="header-icons">Press [M] to Hide &nbsp;⚙</div>
     </div>
-    <button id="cam-btn" class="menu-btn">Camera Lock-On: OFF</button>
-    <button id="silent-btn" class="menu-btn">Silent Aim: OFF</button>
-    <button id="skin-btn" class="menu-btn">Skin: Default Blue</button>
+
+    <div id="tab-bar">
+      <button class="tab-btn active" onclick="openTab('aimbot', this)">Aimbot</button>
+      <button class="tab-btn" onclick="openTab('visual', this)">Visual</button>
+      <button class="tab-btn" onclick="openTab('skins', this)">Skin Changer</button>
+      <button class="tab-btn" onclick="openTab('misc', this)">Misc</button>
+    </div>
+
+    <!-- AIMBOT TAB -->
+    <div id="tab-aimbot" class="tab-content active">
+      <div class="col">
+        <div class="ctrl-row">
+          <span>Aimbot</span>
+          <label class="switch"><input type="checkbox" id="chk-aimbot"><span class="slider"></span></label>
+        </div>
+        <div class="ctrl-row">
+          <span>Method</span>
+          <select id="sel-method">
+            <option value="camlock">CamLock</option>
+            <option value="snap">Instant Snap</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <span>Sort Type</span>
+          <select id="sel-sort">
+            <option value="player">Near Player</option>
+            <option value="crosshair">Near Crosshair</option>
+          </select>
+        </div>
+        <div class="ctrl-col">
+          <div class="ctrl-col-top">
+            <span>Smooth</span>
+            <span class="val-box" id="smooth-val">0.20</span>
+          </div>
+          <input type="range" id="rng-smooth" min="0.05" max="1" step="0.05" value="0.20">
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="ctrl-row">
+          <span>SilentAim</span>
+          <label class="switch"><input type="checkbox" id="chk-silent"><span class="slider"></span></label>
+        </div>
+        <div class="ctrl-row">
+          <span>TriggerBot (Auto-Fire)</span>
+          <label class="switch"><input type="checkbox" id="chk-trigger"><span class="slider"></span></label>
+        </div>
+        <div class="ctrl-col">
+          <div class="ctrl-col-top">
+            <span>FOV Radius</span>
+            <span class="val-box" id="fov-val">180</span>
+          </div>
+          <input type="range" id="rng-fov" min="60" max="450" step="10" value="180">
+        </div>
+      </div>
+    </div>
+
+    <!-- VISUAL TAB -->
+    <div id="tab-visual" class="tab-content">
+      <div class="col">
+        <div class="ctrl-row">
+          <span>Show FOV Circle</span>
+          <label class="switch"><input type="checkbox" id="chk-fov" checked><span class="slider"></span></label>
+        </div>
+        <div class="ctrl-row">
+          <span>Target Tracer Line</span>
+          <label class="switch"><input type="checkbox" id="chk-tracer" checked><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ctrl-row">
+          <span>Enemy ESP Box</span>
+          <label class="switch"><input type="checkbox" id="chk-esp"><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKIN CHANGER TAB -->
+    <div id="tab-skins" class="tab-content">
+      <div class="col">
+        <div class="ctrl-row">
+          <span>Character Skin</span>
+          <select id="sel-skin">
+            <option value="blue">Default Blue</option>
+            <option value="gold">Gold Edition</option>
+            <option value="cyan">Neon Cyan</option>
+            <option value="crimson">Crimson Red</option>
+          </select>
+        </div>
+      </div>
+      <div class="col">
+        <div class="ctrl-row">
+          <span>Bullet Tracer Color</span>
+          <select id="sel-bullet">
+            <option value="#f1c40f">Classic Yellow</option>
+            <option value="#00ffff">Electric Cyan</option>
+            <option value="#ff2d55">Ruby Laser</option>
+            <option value="#a855f7">Void Purple</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISC TAB -->
+    <div id="tab-misc" class="tab-content">
+      <div class="col">
+        <div class="ctrl-col">
+          <div class="ctrl-col-top">
+            <span>WalkSpeed</span>
+            <span class="val-box" id="spd-val">4.0</span>
+          </div>
+          <input type="range" id="rng-speed" min="2" max="10" step="0.5" value="4">
+        </div>
+      </div>
+      <div class="col">
+        <div class="ctrl-row">
+          <span>Rapid Fire</span>
+          <label class="switch"><input type="checkbox" id="chk-rapid"><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <canvas id="game" width="850" height="520"></canvas>
+  <canvas id="game" width="900" height="540"></canvas>
 
   <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
-    const scoreEl = document.getElementById("score");
-
-    let camLock = false;
-    let silentAim = false;
-    let skinIndex = 0;
-    const skins = [
-      { name: "Default Blue", player: "#3498db", bullet: "#f1c40f" },
-      { name: "Gold Edition", player: "#ffd700", bullet: "#fff3a1" },
-      { name: "Neon Cyan", player: "#00ffff", bullet: "#00ffff" },
-      { name: "Crimson Red", player: "#ff2d55", bullet: "#ff758f" }
-    ];
-
-    const camBtn = document.getElementById("cam-btn");
-    const silentBtn = document.getElementById("silent-btn");
-    const skinBtn = document.getElementById("skin-btn");
-    const menu = document.getElementById("perk-menu");
-
-    camBtn.onclick = () => {
-      camLock = !camLock;
-      camBtn.textContent = camLock ? "Camera Lock-On: ON" : "Camera Lock-On: OFF";
-      camBtn.classList.toggle("active-btn", camLock);
-    };
-
-    silentBtn.onclick = () => {
-      silentAim = !silentAim;
-      silentBtn.textContent = silentAim ? "Silent Aim: ON" : "Silent Aim: OFF";
-      silentBtn.classList.toggle("active-btn", silentAim);
-    };
-
-    skinBtn.onclick = () => {
-      skinIndex = (skinIndex + 1) % skins.length;
-      skinBtn.textContent = "Skin: " + skins[skinIndex].name;
-    };
-
-    let isDragging = false, offsetX, offsetY;
-    document.getElementById("menu-header").onmousedown = (e) => {
-      isDragging = true;
-      offsetX = e.clientX - menu.offsetLeft;
-      offsetY = e.clientY - menu.offsetTop;
-    };
-    window.onmousemove = (e) => {
-      if (isDragging) {
-        menu.style.left = (e.clientX - offsetX) + "px";
-        menu.style.top = (e.clientY - offsetY) + "px";
-      }
-    };
-    window.onmouseup = () => isDragging = false;
-
-    let score = 0;
-    const keys = {};
-    const mouse = { x: 425, y: 260 };
-    const player = { x: 425, y: 260, radius: 15, speed: 4, angle: 0 };
-    const bullets = [];
-    const enemies = [];
-
-    function spawnEnemy() {
-      const side = Math.floor(Math.random() * 4);
-      let x, y;
-      if (side === 0) { x = Math.random() * canvas.width; y = -20; }
-      if (side === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
-      if (side === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
-      if (side === 3) { x = -20; y = Math.random() * canvas.height; }
-      enemies.push({ x, y, radius: 15, speed: 1.7 });
-    }
-    setInterval(spawnEnemy, 1200);
-
-    window.addEventListener("keydown", e => {
-      keys[e.key.toLowerCase()] = true;
-      if (e.key.toLowerCase() === "m") {
-        menu.style.display = menu.style.display === "none" ? "block" : "none";
-      }
-      if (e.code === "Space") shoot();
-    });
-    window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
-    canvas.addEventListener("mousemove", e => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    });
-    canvas.addEventListener("mousedown", shoot);
-
-    function getClosestEnemy() {
-      let closest = null, minDist = Infinity;
-      for (const e of enemies) {
-        const d = Math.hypot(e.x - player.x, e.y - player.y);
-        if (d < minDist) { minDist = d; closest = e; }
-      }
-      return closest;
+    // Tab Switching
+    function openTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
     }
 
-    function shoot() {
-      let fireAngle = player.angle;
-      if (silentAim) {
-        const target = getClosestEnemy();
-        if (target) fireAngle = Math.atan2(target.y - player.y, target.x - player.x);
+    // Draggable Hub
+    const hub = document.getElementById("hub-window");
+    let dragging = false, offX, offY;
+    document.getElementById("hub-header").onmousedown = e => {
+      dragging = true;
+      offX = e.clientX - hub.offsetLeft;
+      offY = e.clientY - hub.offsetTop;
+    };
+    window.onmousemove = e => {
+      if (dragging) {
+        hub.style.left = (e.clientX - offX) + "px";
+        hub.style.top = (e.clientY - offY) + "px";
       }
-      bullets.push({
-        x: player.x,
-        y: player.y,
-        vx: Math.cos(fireAngle) * 11,
-        vy: Math.sin(fireAngle) * 11
-      });
-    }
+    };
+    window.onmouseup = () => dragging = false;
 
-    function update() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const currentSkin = skins[skinIndex];
-
-      if (keys["w"] && player.y > 15) player.y -= player.speed;
-      if (keys["s"] && player.y < canvas.height - 15) player.y += player.speed;
-      if (keys["a"] && player.x > 15) player.x -= player.speed;
-      if (keys["d"] && player.x < canvas.width - 15) player.x += player.speed;
-
-      const target = getClosestEnemy();
-      if (camLock && target) {
-        player.angle = Math.atan2(target.y - player.y, target.x - player.x);
-      } else {
-        player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
-      }
-
-      ctx.strokeStyle = camLock ? "rgba(0, 255, 136, 0.4)" : "rgba(255, 255, 255, 0.15)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(player.x, player.y);
-      ctx.lineTo(player.x + Math.cos(player.angle) * 60, player.y + Math.sin(player.angle) * 60);
-      ctx.stroke();
-
-      ctx.fillStyle = currentSkin.player;
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = currentSkin.bullet;
-      for (let i = bullets.length - 1; i >= 0; i--) {
-        const b = bullets[i];
-        b.x += b.vx; b.y += b.vy;
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) bullets.splice(i, 1);
-      }
-
-      ctx.fillStyle = "#e74c3c";
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        const e = enemies[i];
-        const ang = Math.atan2(player.y - e.y, player.x - e.x);
-        e.x += Math.cos(ang) * e.speed;
-        e.y += Math.sin(ang) * e.speed;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        for (let j = bullets.length - 1; j >= 0; j--) {
-          const b = bullets[j];
-          if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
-            enemies.splice(i, 1);
-            bullets.splice(j, 1);
-            score += 10;
-            scoreEl.textContent = score;
-            break;
-          }
-        }
-      }
-      requestAnimationFrame(update);
-    }
-    update();
-  </script>
-</body>
-</html>
+    // UI Controls Binding
+    const rngSmooth = document.getElementById("rng-smooth");
+    const rngFov = document.getElementById("rng-fov");
+    const rngSpeed = document.getElementById("rng-speed");
