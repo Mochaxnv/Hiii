@@ -1,3 +1,4 @@
+html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -334,3 +335,153 @@
     const rngSmooth = document.getElementById("rng-smooth");
     const rngFov = document.getElementById("rng-fov");
     const rngSpeed = document.getElementById("rng-speed");
+
+Use code with caution.
+rngSmooth.oninput = () => document.getElementById("smooth-val").textContent = parseFloat(rngSmooth.value).toFixed(2);
+rngFov.oninput = () => document.getElementById("fov-val").textContent = rngFov.value;
+rngSpeed.oninput = () => document.getElementById("spd-val").textContent = parseFloat(rngSpeed.value).toFixed(1);
+// Game Engine
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+let score = 0, lastShot = 0;
+const keys = {};
+const mouse = { x: 450, y: 270 };
+const player = { x: 450, y: 270, radius: 15, angle: 0 };
+const bullets = [];
+const enemies = [];
+const skinColors = { blue: "#3b82f6", gold: "#eab308", cyan: "#06b6d4", crimson: "#f43f5e" };
+function spawnEnemy() {
+const side = Math.floor(Math.random() * 4);
+let x, y;
+if (side === 0) { x = Math.random() * canvas.width; y = -20; }
+if (side === 1) { x = canvas.width + 20; y = Math.random() * canvas.height; }
+if (side === 2) { x = Math.random() * canvas.width; y = canvas.height + 20; }
+if (side === 3) { x = -20; y = Math.random() * canvas.height; }
+enemies.push({ x, y, radius: 15, speed: 1.6 });
+}
+setInterval(spawnEnemy, 1100);
+window.addEventListener("keydown", e => {
+keys[e.key.toLowerCase()] = true;
+if (e.key.toLowerCase() === "m") hub.style.display = hub.style.display === "none" ? "block" : "none";
+if (e.code === "Space") shoot();
+});
+window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+canvas.addEventListener("mousemove", e => {
+const rect = canvas.getBoundingClientRect();
+mouse.x = e.clientX - rect.left;
+mouse.y = e.clientY - rect.top;
+});
+canvas.addEventListener("mousedown", () => { keys["mouse"] = true; shoot(); });
+window.addEventListener("mouseup", () => keys["mouse"] = false);
+function getTarget() {
+const fov = parseFloat(rngFov.value);
+const sortMode = document.getElementById("sel-sort").value;
+let best = null, minDist = Infinity;
+for (const e of enemies) {
+const distToPlayer = Math.hypot(e.x - player.x, e.y - player.y);
+if (distToPlayer > fov) continue;
+const metric = sortMode === "crosshair" ? Math.hypot(e.x - mouse.x, e.y - mouse.y) : distToPlayer;
+if (metric < minDist) { minDist = metric; best = e; }
+}
+return best;
+}
+function shoot() {
+const now = Date.now();
+const cooldown = document.getElementById("chk-rapid").checked ? 70 : 220;
+if (now - lastShot < cooldown) return;
+lastShot = now;
+let fireAngle = player.angle;
+if (document.getElementById("chk-silent").checked) {
+const t = getTarget();
+if (t) fireAngle = Math.atan2(t.y - player.y, t.x - player.x);
+}
+bullets.push({
+x: player.x, y: player.y,
+vx: Math.cos(fireAngle) * 12,
+vy: Math.sin(fireAngle) * 12
+});
+}
+function update() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+const speed = parseFloat(rngSpeed.value);
+const fov = parseFloat(rngFov.value);
+if (keys["w"] && player.y > 15) player.y -= speed;
+if (keys["s"] && player.y < canvas.height - 15) player.y += speed;
+if (keys["a"] && player.x > 15) player.x -= speed;
+if (keys["d"] && player.x < canvas.width - 15) player.x += speed;
+if (keys["mouse"] && document.getElementById("chk-rapid").checked) shoot();
+const target = getTarget();
+const aimbotOn = document.getElementById("chk-aimbot").checked;
+if (aimbotOn && target) {
+const desired = Math.atan2(target.y - player.y, target.x - player.x);
+const smooth = document.getElementById("sel-method").value === "snap" ? 1 : parseFloat(rngSmooth.value);
+player.angle += Math.atan2(Math.sin(desired - player.angle), Math.cos(desired - player.angle)) * smooth;
+} else {
+player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+}
+// TriggerBot Auto-Fire
+if (document.getElementById("chk-trigger").checked && target) shoot();
+// Visuals: FOV Circle & Tracer
+if (document.getElementById("chk-fov").checked) {
+ctx.strokeStyle = "rgba(59, 130, 246, 0.25)";
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.arc(player.x, player.y, fov, 0, Math.PI * 2);
+ctx.stroke();
+}
+if (document.getElementById("chk-tracer").checked && target) {
+ctx.strokeStyle = "rgba(59, 130, 246, 0.5)";
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(player.x, player.y);
+ctx.lineTo(target.x, target.y);
+ctx.stroke();
+}
+// Draw Player
+ctx.fillStyle = skinColors[document.getElementById("sel-skin").value];
+ctx.beginPath();
+ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+ctx.fill();
+// Draw Bullets
+ctx.fillStyle = document.getElementById("sel-bullet").value;
+for (let i = bullets.length - 1; i >= 0; i--) {
+const b = bullets[i];
+b.x += b.vx; b.y += b.vy;
+ctx.beginPath();
+ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+ctx.fill();
+if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) bullets.splice(i, 1);
+}
+// Draw Enemies & ESP
+const espOn = document.getElementById("chk-esp").checked;
+for (let i = enemies.length - 1; i >= 0; i--) {
+const e = enemies[i];
+const ang = Math.atan2(player.y - e.y, player.x - e.x);
+e.x += Math.cos(ang) * e.speed;
+e.y += Math.sin(ang) * e.speed;
+ctx.fillStyle = "#ef4444";
+ctx.beginPath();
+ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+ctx.fill();
+if (espOn) {
+ctx.strokeStyle = "#3b82f6";
+ctx.lineWidth = 1.5;
+ctx.strokeRect(e.x - 18, e.y - 18, 36, 36);
+}
+for (let j = bullets.length - 1; j >= 0; j--) {
+const b = bullets[j];
+if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 4) {
+enemies.splice(i, 1);
+bullets.splice(j, 1);
+score += 10;
+scoreEl.textContent = score;
+break;
+}
+}
+}
+requestAnimationFrame(update);
+}
+update();
+
+
